@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Snake Walls</title>
+  <style>
+    :root { --ink:#d7f7ff; --cyan:#62d8d0; --orange:#ff9b54; --panel:#101923; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#090e14; }
+    body { font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); }
+    body:before { content:""; position:fixed; inset:0; background:radial-gradient(circle at 50% 35%,rgba(35,74,79,.18),transparent 38%),linear-gradient(135deg,#0d151c,#080c11); }
+    #app { position:relative; height:100%; display:grid; grid-template-rows:auto 1fr auto; }
+    header { height:78px; display:flex; align-items:center; justify-content:space-between; padding:12px clamp(16px,4vw,58px); border-bottom:1px solid rgba(153,221,220,.08); background:rgba(8,13,18,.7); backdrop-filter:blur(8px); }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .mark { width:38px; height:38px; border:2px solid var(--cyan); border-radius:11px; position:relative; box-shadow:0 0 22px rgba(98,216,208,.12); }
+    .mark:before,.mark:after { content:""; position:absolute; background:var(--cyan); }
+    .mark:before { width:17px;height:6px;left:8px;top:8px; }
+    .mark:after { width:6px;height:17px;right:7px;top:13px; }
+    h1 { margin:0; font-size:19px; letter-spacing:.18em; text-transform:uppercase; }
+    .subtitle { margin-top:4px; font-size:10px; letter-spacing:.28em; color:#6e9497; text-transform:uppercase; }
+    .stats { display:flex; gap:28px; text-align:right; }
+    .stat label { display:block; color:#718e91; font-size:9px; letter-spacing:.22em; text-transform:uppercase; }
+    .stat b { display:block; margin-top:3px; color:#edfdfd; font-size:19px; font-variant-numeric:tabular-nums; }
+    main { min-height:0; display:grid; place-items:center; padding:12px 20px 8px; }
+    #board-wrap { position:relative; height:min(72vh, calc(100vw - 40px), 680px); aspect-ratio:1; max-width:680px; }
+    canvas { width:100%; height:100%; display:block; border-radius:8px; background:#0b1218; box-shadow:0 18px 60px rgba(0,0,0,.36), inset 0 0 0 1px rgba(170,230,227,.08); }
+    #overlay { position:absolute; inset:0; display:grid; place-items:center; border-radius:8px; background:rgba(7,12,16,.66); backdrop-filter:blur(4px); }
+    #overlay.hidden { display:none; }
+    .card { width:min(340px,78%); text-align:center; padding:28px 24px; border:1px solid rgba(130,211,205,.16); border-radius:14px; background:rgba(11,20,26,.94); box-shadow:0 18px 50px rgba(0,0,0,.32); }
+    .card h2 { margin:0 0 8px; font-size:28px; letter-spacing:.08em; text-transform:uppercase; }
+    .card p { margin:0 0 20px; color:#91abad; font-size:13px; line-height:1.6; }
+    button { border:0; cursor:pointer; }
+    #action { min-width:150px; height:46px; border-radius:8px; background:var(--cyan); color:#092025; font-weight:800; letter-spacing:.12em; text-transform:uppercase; box-shadow:0 8px 26px rgba(73,190,181,.18); }
+    #action:active { transform:translateY(1px); }
+    footer { height:74px; display:flex; align-items:center; justify-content:center; gap:18px; }
+    .key { display:grid; place-items:center; width:38px; height:38px; border:1px solid rgba(158,211,207,.12); border-radius:8px; color:#8ea8aa; font-size:15px; background:rgba(18,29,36,.6); }
+    .controls { display:flex; align-items:center; gap:5px; }
+    .hint { margin-left:8px; color:#668083; font-size:10px; letter-spacing:.18em; text-transform:uppercase; }
+    #mobile { display:none; }
+    @media (max-width:700px) {
+      header { height:68px; padding:8px 14px; }
+      .mark { width:32px;height:32px;border-radius:8px; }.mark:before{left:7px;top:7px}.mark:after{right:6px;top:11px}
+      h1 { font-size:15px; }.subtitle { display:none; }
+      .stats { gap:12px; }.stat b { font-size:16px; }
+      main { padding:8px 10px; }
+      #board-wrap { width:min(calc(100vw - 20px), calc(100vh - 190px)); height:auto; max-height:none; }
+      footer { height:110px; }
+      #desktop { display:none; } #mobile { display:flex; }
+      .dpad { display:grid; grid-template-columns:repeat(3,44px); grid-template-rows:repeat(2,44px); gap:5px; }
+      .dpad button { border:1px solid rgba(158,211,207,.13); border-radius:9px; background:rgba(18,29,36,.88); color:#a8cfcd; font-size:18px; touch-action:none; }
+      .dpad button:nth-child(1){grid-column:2}.dpad button:nth-child(2){grid-column:1;grid-row:2}.dpad button:nth-child(3){grid-column:2;grid-row:2}.dpad button:nth-child(4){grid-column:3;grid-row:2}
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="brand"><div class="mark"></div><div><h1>Snake Walls</h1><div class="subtitle">Leave no trail behind</div></div></div>
+      <div class="stats"><div class="stat"><label>Score</label><b id="score">000</b></div><div class="stat"><label>Best</label><b id="best">000</b></div></div>
+    </header>
+    <main><div id="board-wrap"><canvas id="game"></canvas><div id="overlay"><div class="card"><h2 id="title">Ready?</h2><p id="message">Eat the signal. Every step leaves a wall.<br>The snake never grows.</p><button id="action">Start Run</button></div></div></div></main>
+    <footer>
+      <div id="desktop" class="controls"><div class="key">W</div><div class="key">A</div><div class="key">S</div><div class="key">D</div><div class="hint">Move · Space pause</div></div>
+      <div id="mobile" class="dpad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div>
+    </footer>
+  </div>
+  <script>
+    const canvas=document.queryElementById('game'),ctx=canvas.getContext('2d');
+    const overlay=document.getElementById('overlay'),title=document.getElementById('title'),message=document.getElementById('message'),action=document.getElementById('action');
+    const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best');
+    const COLS=20,ROWS=20;
+    let dpr=1,size=0,cell=0,snake,dir,nextDir,food,walls,score,best=+(localStorage.snakeWallsBest||0),running=false,paused=false,gameOver=false,last=0,acc=0;
+    bestEl.textContent=String(best).padStart(3,'0');
+    function resize(){ const r=canvas.getBoundingClientRect(); dpr=Math.min(devicePixelRatio||1,2); canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr); size=r.width;cell=size/COLS;draw(); }
+    addEventListener('resize',resize);
+    function reset(){ snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir={x:1,y:0};nextDir={x:1,y:0};walls=new Set();score=0;running=true;paused=false;gameOver=false;acc=0;scoreEl.textContent='000';spawnFood();overlay.classList.add('hidden'); }
+    function keyOf(p){return p.x+','+p.y}
+    function spawnFood(){ let opts=[]; for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(!walls.has(x+','+y)&&!snake.some(s=>s.x===x&&s.y===y))opts.push({x,y}); food=opts[Math.floor(Math.random()*opts.length)]||null; }
+    function setDir(x,y){ if(running&&!paused&&!(x===-dir.x&&y===-dir.y)){nextDir={x,y};} }
+    addEventListener('keydown',e=>{ const k=e.key.toLower(),map={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};if(map[k]){e.prevent.preventDefault;setDir(...({up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[map[k]]));}if(k===' '||k==='p'){e.preventDefault();togglePause();}if(k==='enter'&&(!running||gameOver))reset(); });
+    document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const m={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};setDir(...m[b.dataset.dir]);}));
+    action.onclick=()=>{if(gameOver||!running)reset();else togglePause();};
+    function togglePause(){ if(!running||gameOver)return;if(paused){paused=false;overlay.classList.add('hidden');}else{paused=true;title.textContent='Paused';message.textContent='The grid is holding.';action.textContent='Resume';overlay.classList.remove('hidden');} }
+    function lose(){ running=false;gameOver=true;if(score>best){best=score;localStorage.snakeWallsBest=best;bestEl.textContent=String(best).padStart(3,'0');}title.textContent='Run ended';message.innerHTML=`Final score <b style="color:#dff;">${String(score).padStart(3,'0')}</b><br>Walls close in faster each round.`;action.textContent='Try Again';overlay.classList.remove('hidden'); }
+    function step(){ dir=nextDir; const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y}; if(head.x<0||head.x>=COLS||head.y<0||head.y>=ROWS||walls.has(keyOf(head))||snake.some(s=>s.x===head.x&&s.y===head.y)){lose();return;} snake.unshift(head);snake.pop(); walls.add(keyOf(snake[snake.length-1])); if(food&&head.x===food.x&&head.y===food.y){score++;scoreEl.textContent=String(score).padStart(3,'0');spawnFood();} }
+    function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+    function draw(){ if(!size)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,size,size);ctx.fillStyle='#0b1218';ctx.fillRect(0,0,size,size);ctx.strokeStyle='rgba(126,183,181,.055)';ctx.lineWidth=1;for(let i=1;i<COLS;i++){ctx.beginPath();ctx.moveTo(i*cell+.5,0);ctx.lineTo(i*cell+.5,size);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*cell+.5);ctx.lineTo(size,i*cell+.5);ctx.stroke();}
+      walls.forEach(k=>{const [x,y]=k.split(',').map(Number);ctx.fillStyle='#21343a';roundRect(x*cell+2,y*cell+2,cell-4,cell-4,3);ctx.fill();ctx.strokeStyle='rgba(117,188,184,.22)';ctx.stroke();});
+      if(food){const cx=(food.x+.5)*cell,cy=(food.y+.5)*cell;ctx.shadowColor='#ff9b54';ctx.shadowBlur=14;ctx.fillStyle='#ff9b54';ctx.beginPath();ctx.arc(cx,cy,cell*.25,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#ffd5b2';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,cell*.38,0,Math.PI*2);ctx.stroke();}
+      snake.forEach((p,i)=>{const x=p.x*cell,y=p.y*cell;if(i===0){ctx.shadowColor='#62d8d0';ctx.shadowBlur=12;ctx.fillStyle='#70ddd3';roundRect(x+3,y+3,cell-6,cell-6,4);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#11383b';ctx.beginPath();ctx.arc(p.x*cell+(dir.x===1?cell*.68:dir.x===-1?cell*.32:cell*.32),p.y*cell+(dir.y===1?cell*.68:dir.y===-1?cell*.32:cell*.32),2,0,7);ctx.fill();}else{ctx.fillStyle=i%2?'#3ba39e':'#48b6ae';roundRect(x+3,y+3,cell-6,cell-6,4);ctx.fill();}});
+    }
+    function loop(t){if(!last)last=t;const delta=Math.min(t-last,100);last=t;if(running&&!paused){acc+=delta;const interval=Math.max(72,145-score*3);if(acc>=interval){acc-=interval;step();}}draw();requestAnimationFrame(loop)}
+    resize();requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
