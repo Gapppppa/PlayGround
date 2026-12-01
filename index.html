@@ -66,11 +66,11 @@
     </footer>
   </div>
   <script>
-    const canvas=document.queryElementById('game'),ctx=canvas.getContext('2d');
+    const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
     const overlay=document.getElementById('overlay'),title=document.getElementById('title'),message=document.getElementById('message'),action=document.getElementById('action');
     const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best');
     const COLS=20,ROWS=20;
-    let dpr=1,size=0,cell=0,snake,dir,nextDir,food,walls,score,best=+(localStorage.snakeWallsBest||0),running=false,paused=false,gameOver=false,last=0,acc=0;
+    let dpr=1,size=0,cell=0,snake=[],dir={x:1,y:0},nextDir={x:1,y:0},food=null,walls=new Set(),score=0,best=+(localStorage.snakeWallsBest||0),running=false,paused=false,gameOver=false,last=0,acc=0;
     bestEl.textContent=String(best).padStart(3,'0');
     function resize(){ const r=canvas.getBoundingClientRect(); dpr=Math.min(devicePixelRatio||1,2); canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr); size=r.width;cell=size/COLS;draw(); }
     addEventListener('resize',resize);
@@ -78,7 +78,7 @@
     function keyOf(p){return p.x+','+p.y}
     function spawnFood(){ let opts=[]; for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(!walls.has(x+','+y)&&!snake.some(s=>s.x===x&&s.y===y))opts.push({x,y}); food=opts[Math.floor(Math.random()*opts.length)]||null; }
     function setDir(x,y){ if(running&&!paused&&!(x===-dir.x&&y===-dir.y)){nextDir={x,y};} }
-    addEventListener('keydown',e=>{ const k=e.key.toLower(),map={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};if(map[k]){e.prevent.preventDefault;setDir(...({up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[map[k]]));}if(k===' '||k==='p'){e.preventDefault();togglePause();}if(k==='enter'&&(!running||gameOver))reset(); });
+    addEventListener('keydown',e=>{ const k=e.key.toLower(),map={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};if(map[k]){e.preventDefault();setDir(...({up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[map[k]]));}if(k===' '||k==='p'){e.preventDefault();togglePause();}if(k==='enter'&&(!running||gameOver))reset(); });
     document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const m={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};setDir(...m[b.dataset.dir]);}));
     action.onclick=()=>{if(gameOver||!running)reset();else togglePause();};
     function togglePause(){ if(!running||gameOver)return;if(paused){paused=false;overlay.classList.add('hidden');}else{paused=true;title.textContent='Paused';message.textContent='The grid is holding.';action.textContent='Resume';overlay.classList.remove('hidden');} }
